@@ -12,7 +12,7 @@
       "age_limit": "Datos obsoletos (min.)",
       "show_age": "Mostrar edad de datos",
       "calc_trend": "Calc. tendencia",
-      "menu_bar_mode": "Mostrar en la barra de menús (macOS)",
+      "menu_bar_mode": "Mostrar en la barra de menús / bandeja del sistema",
       "units_in_mmol": "Unidades en mmol/l"
     },
     "bg": {

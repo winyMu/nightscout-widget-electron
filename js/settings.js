@@ -56,7 +56,7 @@ Language.BUTTON.textContent = translator.getLanguage();
 customAssign(FormFields, CONFIG);
 const initialFormState = new FormData(form);
 
-if (PLATFORM !== `darwin`) {
+if (PLATFORM !== `darwin` && PLATFORM !== `win32`) {
   document.querySelector(`#menu-bar-mode-field`).style.display = `none`;
 }
 

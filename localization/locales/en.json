@@ -12,7 +12,7 @@
       "age_limit": "Info: Stale data (min.)",
       "show_age": "Show data age",
       "calc_trend": "Calc trend",
-      "menu_bar_mode": "Show in menu bar (macOS)",
+      "menu_bar_mode": "Show in menu bar / system tray",
       "units_in_mmol": "Units in mmol/l"
     },
     "bg": {

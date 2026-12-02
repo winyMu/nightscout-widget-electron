@@ -12,7 +12,7 @@
       "age_limit": "Brak danych od (min.)",
       "show_age": "Czas od odczytu",
       "calc_trend": "Kalkuluj trend",
-      "menu_bar_mode": "Pokaż w pasku menu (macOS)",
+      "menu_bar_mode": "Pokaż w pasku menu / zasobniku systemowym",
       "units_in_mmol": "Użyj mmol/l"
     },
     "bg": {

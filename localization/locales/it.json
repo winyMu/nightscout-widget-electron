@@ -12,7 +12,7 @@
       "age_limit": "Info: Limite età (min.)",
       "show_age": "Mostra età dati",
       "calc_trend": "Calcola trend",
-      "menu_bar_mode": "Mostra nella barra dei menu (macOS)",
+      "menu_bar_mode": "Mostra nella barra dei menu / area di notifica",
       "units_in_mmol": "Unità in mmol/l"
     },
     "bg": {

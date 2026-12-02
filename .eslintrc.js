@@ -45,6 +45,7 @@ module.exports = {
         "js/auto-update.js",
         "js/logger.js",
         "js/preload.js",
+        "js/tray-icon.js",
         "main.js",
       ],
       parserOptions: {

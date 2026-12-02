@@ -6,6 +6,7 @@ const Store = require(`electron-store`);
 const Ajv = require(`ajv`);
 const log = require(`./js/logger`);
 const requestToUpdate = require(`./js/auto-update`);
+const { renderValueIcon } = require(`./js/tray-icon`);
 
 const isDev = process.env.NODE_ENV === `development`;
 const isMac = process.platform == `darwin`;
@@ -58,7 +59,7 @@ if (config.size === 0) {
 const validate = ajv.compile(SCHEMA);
 const configValid = validate(config.get());
 
-const isMenuBarMode = () => isMac && config.get(`WIDGET.MENU_BAR_MODE`);
+const isMenuBarMode = () => config.get(`WIDGET.MENU_BAR_MODE`) && (isMac || process.platform === `win32`);
 
 let tray = null;
 let lastMenuBarTitle = ``;
@@ -75,13 +76,37 @@ const getTranslation = () => {
   }
 };
 
+const applyTrayTitle = (title) => {
+  lastMenuBarTitle = title || ``;
+  if (!tray) {
+    return;
+  }
+
+  if (isMac) {
+    tray.setTitle(lastMenuBarTitle);
+    return;
+  }
+
+  const esc = String.fromCharCode(27);
+  const ansiPattern = new RegExp(`${esc}\\[[0-9;]*m`, `g`);
+  const ansiCodePattern = new RegExp(`${esc}\\[(\\d+)m`);
+  const plain = lastMenuBarTitle.replace(ansiPattern, ``).trim();
+  const colorCode = (lastMenuBarTitle.match(ansiCodePattern) || [])[1];
+
+  tray.setImage(renderValueIcon(plain.split(/\s+/)[0], colorCode));
+  tray.setToolTip(`Owlet${plain ? `: ${plain}` : ``}`);
+};
+
 const createMenuBarTray = (widget) => {
-  const icon = nativeImage.createFromPath(path.join(__dirname, `asset/icons/png/menubarTemplate.png`));
-  icon.setTemplateImage(true);
+  const iconFile = isMac ? `menubarTemplate.png` : `32x32.png`;
+  const icon = nativeImage.createFromPath(path.join(__dirname, `asset/icons/png/${iconFile}`));
+  if (isMac) {
+    icon.setTemplateImage(true);
+  }
 
   tray = new Tray(icon);
   tray.setToolTip(`Owlet`);
-  tray.setTitle(lastMenuBarTitle);
+  applyTrayTitle(lastMenuBarTitle);
 
   const t = getTranslation().menubar;
   const showSettings = () => {
@@ -376,10 +401,7 @@ app.whenReady().then(() => {
   });
 
   ipcMain.on(`menubar-title`, (_evt, title) => {
-    lastMenuBarTitle = title || ``;
-    if (tray) {
-      tray.setTitle(lastMenuBarTitle);
-    }
+    applyTrayTitle(title);
   });
 
   ipcMain.handle(`get-settings`, async () => {
