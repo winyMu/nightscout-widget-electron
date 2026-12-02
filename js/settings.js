@@ -7,6 +7,7 @@ import { Translator } from "./translator.js";
 const LANGUAGE = await window.electronAPI.getLanguage();
 const CONFIG = await window.electronAPI.getSettings();
 const VERSION = await window.electronAPI.getVersion();
+const PLATFORM = await window.electronAPI.getPlatform();
 
 const translator = new Translator();
 translator.load(LANGUAGE);
@@ -26,6 +27,7 @@ const FormFields = {
     SHOW_AGE: form.querySelector(`#show-age`),
     UNITS_IN_MMOL: form.querySelector(`#units-in-mmol`),
     CALC_TREND: form.querySelector(`#calc-trend`),
+    MENU_BAR_MODE: form.querySelector(`#menu-bar-mode`),
   },
   BG: {
     HIGH: form.querySelector(`#bg-high`),
@@ -53,6 +55,10 @@ Language.BUTTON.textContent = translator.getLanguage();
 
 customAssign(FormFields, CONFIG);
 const initialFormState = new FormData(form);
+
+if (PLATFORM !== `darwin`) {
+  document.querySelector(`#menu-bar-mode-field`).style.display = `none`;
+}
 
 document.querySelector(`#app-version`).textContent = VERSION;
 
@@ -144,6 +150,7 @@ const formSubmission = (formDataObj) => {
   formDataObj[`show-age`] = !!formDataObj[`show-age`];
   formDataObj[`units-in-mmol`] = !!formDataObj[`units-in-mmol`];
   formDataObj[`calc-trend`] = !!formDataObj[`calc-trend`];
+  formDataObj[`menu-bar-mode`] = !!formDataObj[`menu-bar-mode`];
 
   window.electronAPI.setSettings(formDataObj);
   alert(`info`, `OK`, msg, true);

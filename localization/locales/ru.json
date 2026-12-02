@@ -12,6 +12,7 @@
       "age_limit": "Инфо: Нет данных (мин.)",
       "show_age": "Время посл. замера",
       "calc_trend": "Расчёт тренда",
+      "menu_bar_mode": "Показывать в строке меню (macOS)",
       "units_in_mmol": "Значения в mmol/l"
     },
     "bg": {
@@ -28,5 +29,10 @@
     "button-save": "Сохранить",
     "button-test": "Тест",
     "help_to_translate": "Помочь с переводом"
+  },
+  "menubar": {
+    "settings": "Настройки...",
+    "open_site": "Открыть Nightscout",
+    "quit": "Выйти из Owlet"
   }
 }

@@ -12,6 +12,7 @@
       "age_limit": "Brak danych od (min.)",
       "show_age": "Czas od odczytu",
       "calc_trend": "Kalkuluj trend",
+      "menu_bar_mode": "Pokaż w pasku menu (macOS)",
       "units_in_mmol": "Użyj mmol/l"
     },
     "bg": {
@@ -28,5 +29,10 @@
     "button-save": "Zapisz",
     "button-test": "Przetestuj",
     "help_to_translate": "Pomóż przy tłumaczeniach"
+  },
+  "menubar": {
+    "settings": "Ustawienia...",
+    "open_site": "Otwórz Nightscout",
+    "quit": "Zakończ Owlet"
   }
 }

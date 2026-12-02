@@ -13,6 +13,7 @@
       "age_limit": "הגבלת נתוני תצוגה (דקות)",
       "show_age": "הצג זמן עדכון הנתונים",
       "calc_trend": "חישוב מגמה",
+      "menu_bar_mode": "הצג בסרגל התפריטים (macOS)",
       "units_in_mmol": "יחידות ב-mmol/l"
     },
     "bg": {
@@ -29,5 +30,10 @@
     "button-save": "שמירה",
     "button-test": "בדיקה",
     "help_to_translate": "עזרו לתרגם"
+  },
+  "menubar": {
+    "settings": "הגדרות...",
+    "open_site": "פתיחת Nightscout",
+    "quit": "יציאה מ-Owlet"
   }
 }

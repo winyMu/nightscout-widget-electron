@@ -38,6 +38,13 @@ const ModMap = {
   default: `sgv__last--`,
 };
 
+const MenuBarColors = {
+  [ModMap.critical]: `\x1b[31m`,
+  [ModMap.warning]: `\x1b[33m`,
+  [ModMap.ok]: `\x1b[32m`,
+  [ModMap.default]: `\x1b[90m`,
+};
+
 Buttons.close.addEventListener(`click`, () => {
   window.electronAPI.closeWindow();
 });
@@ -105,6 +112,12 @@ const render = (data) => {
     /sgv__last--\S*/,
     classMod,
   );
+
+  if (CONFIG.WIDGET.MENU_BAR_MODE) {
+    const trend = data.directionChar || ``;
+    const title = `${data.last}${trend ? ` ${trend}` : ``}`;
+    window.electronAPI.setMenuBarTitle(`${MenuBarColors[classMod]}${title}\x1b[0m`);
+  }
 };
 
 window.electronAPI.setAgeVisibility((_evt, show) => {

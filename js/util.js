@@ -142,11 +142,12 @@ const prepareData = (dataObj, paramsObj) => {
     result.last = mgdlToMMOL(result.last);
   }
 
-  if (paramsObj.calc_trend) {
-    result.direction = charToEntity(directionToChar(calcTrend(dataObj.result.map(obj => obj.sgv))));
-  } else {
-    result.direction = charToEntity(directionToChar(dataObj.result[0].direction));
-  }
+  const directionChar = paramsObj.calc_trend
+    ? directionToChar(calcTrend(dataObj.result.map(obj => obj.sgv)))
+    : directionToChar(dataObj.result[0].direction);
+
+  result.direction = charToEntity(directionChar);
+  result.directionChar = directionChar;
 
   return result;
 };

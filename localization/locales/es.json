@@ -12,6 +12,7 @@
       "age_limit": "Datos obsoletos (min.)",
       "show_age": "Mostrar edad de datos",
       "calc_trend": "Calc. tendencia",
+      "menu_bar_mode": "Mostrar en la barra de menús (macOS)",
       "units_in_mmol": "Unidades en mmol/l"
     },
     "bg": {
@@ -28,5 +29,10 @@
     "button-save": "Guardar",
     "button-test": "Probar",
     "help_to_translate": "Ayuda a traducir"
+  },
+  "menubar": {
+    "settings": "Ajustes...",
+    "open_site": "Abrir Nightscout",
+    "quit": "Salir de Owlet"
   }
 }

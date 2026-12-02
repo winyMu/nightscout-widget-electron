@@ -20,7 +20,8 @@
             "y": 100
         },
         "UNITS_IN_MMOL": true,
-        "CALC_TREND": false
+        "CALC_TREND": false,
+        "MENU_BAR_MODE": false
     },
     "LAST_UPDATE_REQUEST": "1/1/2000",
     "IS_FIRST_RUN": false,

@@ -124,6 +124,8 @@ The app uses the following Abbot™ FreeStyle Libre™ sensors algorithm to reco
   </p>
 </figure>
 
+- **SHOW IN MENU BAR (macOS)** - (*default: disabled*) this fork-specific option replaces the floating desktop widget with a compact readout in the macOS top menu bar. The current glucose value and trend arrow are shown next to a small owl icon, colored green / orange / red according to the thresholds below (gray when the data is stale). Click the menu bar item (or choose **Settings...** from its right-click menu) to reopen settings; the menu also offers **Open Nightscout** and **Quit Owlet**. The option is hidden on Windows and Linux, where a text title in the tray is not supported.
+
 You can find more information on the approach to using trend arrows to adjust insulin doses in the article of the **Journal of the Endocrine Society**: [Approach to Using Trend Arrows in the FreeStyle Libre Flash Glucose Monitoring Systems in Adults](https://academic.oup.com/jes/article/2/12/1320/5181247). 
 
 [PDF version](docs/js.2018-00294.pdf) available for downloading.

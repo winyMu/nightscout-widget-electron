@@ -12,6 +12,7 @@
       "age_limit": "Info: Stale data (min.)",
       "show_age": "Show data age",
       "calc_trend": "Calc trend",
+      "menu_bar_mode": "Show in menu bar (macOS)",
       "units_in_mmol": "Units in mmol/l"
     },
     "bg": {
@@ -28,5 +29,10 @@
     "button-save": "Save",
     "button-test": "Test",
     "help_to_translate": "Help to translate"
+  },
+  "menubar": {
+    "settings": "Settings...",
+    "open_site": "Open Nightscout",
+    "quit": "Quit Owlet"
   }
 }

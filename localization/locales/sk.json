@@ -12,6 +12,7 @@
       "age_limit": "Info: Staré údaje (min.)",
       "show_age": "Zobrazovať vek údajov",
       "calc_trend": "Vypočítaný trend",
+      "menu_bar_mode": "Zobraziť v lište menu (macOS)",
       "units_in_mmol": "Jednotky v mmol/l"
     },
     "bg": {
@@ -28,5 +29,10 @@
     "button-save": "Uložiť",
     "button-test": "Test",
     "help_to_translate": "Pomoc s prekladom"
+  },
+  "menubar": {
+    "settings": "Nastavenia...",
+    "open_site": "Otvoriť Nightscout",
+    "quit": "Ukončiť Owlet"
   }
 }

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, powerMonitor, ipcMain, nativeTheme, shell, dialog } = require(`electron`);
+const { app, BrowserWindow, powerMonitor, ipcMain, nativeTheme, shell, dialog, Tray, Menu, nativeImage } = require(`electron`);
 const path = require(`path`);
 const { readFileSync } = require(`fs`);
 const { exec } = require(`child_process`);
@@ -58,6 +58,53 @@ if (config.size === 0) {
 const validate = ajv.compile(SCHEMA);
 const configValid = validate(config.get());
 
+const isMenuBarMode = () => isMac && config.get(`WIDGET.MENU_BAR_MODE`);
+
+let tray = null;
+let lastMenuBarTitle = ``;
+
+const getTranslation = () => {
+  const language = config.get(`LANGUAGE`) || `en`;
+  const localePath = path.join(__dirname, `localization/locales/${language}.json`);
+
+  try {
+    return JSON.parse(readFileSync(localePath));
+  } catch (error) {
+    log.warn(`Failed to load "${language}" locale for menu bar: ${error}`);
+    return JSON.parse(readFileSync(path.join(__dirname, `localization/locales/en.json`)));
+  }
+};
+
+const createMenuBarTray = (widget) => {
+  const icon = nativeImage.createFromPath(path.join(__dirname, `asset/icons/png/menubarTemplate.png`));
+  icon.setTemplateImage(true);
+
+  tray = new Tray(icon);
+  tray.setToolTip(`Owlet`);
+  tray.setTitle(lastMenuBarTitle);
+
+  const t = getTranslation().menubar;
+  const showSettings = () => {
+    widget.settingsWindow.center();
+    widget.settingsWindow.show();
+  };
+
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t.settings, click: showSettings },
+    {
+      label: t.open_site,
+      click: () => shell.openExternal(config.get(`NIGHTSCOUT.URL`)),
+    },
+    { type: `separator` },
+    { label: t.quit, click: () => app.exit() },
+  ]));
+  tray.on(`click`, showSettings);
+
+  widget.mainWindow.webContents.setBackgroundThrottling(false);
+  widget.mainWindow.hide();
+  log.info(`Menu bar mode enabled`);
+};
+
 
 const createWindow = () => {
 
@@ -115,7 +162,7 @@ const createWindow = () => {
     },
     transparent: true,
     show: configValid ? false : true,
-    parent: mainWindow,
+    ...(!isMenuBarMode() && { parent: mainWindow }),
     frame: false,
     resizable: false,
   });
@@ -219,7 +266,11 @@ const createWindow = () => {
   ipcMain.on(`show-settings`, (evt) => {
     evt.preventDefault();
 
-    settingsWindow.setBounds(getPosition());
+    if (isMenuBarMode()) {
+      settingsWindow.center();
+    } else {
+      settingsWindow.setBounds(getPosition());
+    }
     settingsWindow.show();
   });
 
@@ -260,6 +311,15 @@ app.whenReady().then(() => {
 
   const widget = createWindow();
   log.info(`App was started successfully`);
+
+  if (isMenuBarMode()) {
+    try {
+      createMenuBarTray(widget);
+    } catch (error) {
+      log.error(`Failed to create menu bar tray: ${error}`);
+      alert(`error`, `Menu bar mode`, `Failed to enable menu bar mode. The desktop widget will be used instead.`);
+    }
+  }
 
   app.on(`activate`, () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -315,12 +375,23 @@ app.whenReady().then(() => {
     log.info(`App was restarted due to renderer event`);
   });
 
+  ipcMain.on(`menubar-title`, (_evt, title) => {
+    lastMenuBarTitle = title || ``;
+    if (tray) {
+      tray.setTitle(lastMenuBarTitle);
+    }
+  });
+
   ipcMain.handle(`get-settings`, async () => {
     return config.get();
   });
 
   ipcMain.handle(`get-version`, async () => {
     return app.getVersion();
+  });
+
+  ipcMain.handle(`get-platform`, async () => {
+    return process.platform;
   });
 
   ipcMain.handle(`get-language`, async () => {
@@ -403,6 +474,10 @@ app.whenReady().then(() => {
 
 if (isMac) {
   powerMonitor.on(`unlock-screen`, () => {
+    if (isMenuBarMode()) {
+      return;
+    }
+
     if (app.isHidden()) {
       app.show();
       log.info(`App is shown after unlock-screen event`);
@@ -412,6 +487,10 @@ if (isMac) {
   });
 
   powerMonitor.on(`resume`, () => {
+    if (isMenuBarMode()) {
+      return;
+    }
+
     if (app.isHidden()) {
       app.show();
       log.info(`App is shown after resume event`);
@@ -425,6 +504,10 @@ if (isMac) {
   });
 
   nativeTheme.on(`updated`, () => {
+    if (isMenuBarMode()) {
+      return;
+    }
+
     if (app.isHidden()) {
       app.show();
       log.info(`App is shown after theme change event`);

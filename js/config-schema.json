@@ -98,13 +98,18 @@
         "CALC_TREND": {
           "type": "boolean",
           "default": false
+        },
+        "MENU_BAR_MODE": {
+          "type": "boolean",
+          "default": false
         }
       },
       "required": [
         "AGE_LIMIT",
         "POSITION",
         "UNITS_IN_MMOL",
-        "CALC_TREND"
+        "CALC_TREND",
+        "MENU_BAR_MODE"
       ]
     },
     "LAST_UPDATE_REQUEST": {

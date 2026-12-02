@@ -506,6 +506,10 @@ describe(`prepareData`, () => {
       const result = prepareData(dataObj, paramsObjCalcTrend);
       expect(result.direction).toEqual(`&#8599;`);
     });
+    it(`should expose a plain trend character for the menu bar`, () => {
+      const result = prepareData(dataObj, paramsObj);
+      expect(result.directionChar).toEqual(`↗`);
+    });
     it(`should prepare data correctly without trend calculation`, () => {
       const result = prepareData(dataObj, paramsObjCalcTrend);
       expect(result.direction).toEqual(`&#8599;`);
