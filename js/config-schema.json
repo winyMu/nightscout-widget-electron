@@ -108,8 +108,7 @@
         "AGE_LIMIT",
         "POSITION",
         "UNITS_IN_MMOL",
-        "CALC_TREND",
-        "MENU_BAR_MODE"
+        "CALC_TREND"
       ]
     },
     "LAST_UPDATE_REQUEST": {
