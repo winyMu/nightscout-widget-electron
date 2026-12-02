@@ -43,6 +43,7 @@ const MenuBarColors = {
   [ModMap.warning]: `\x1b[33m`,
   [ModMap.ok]: `\x1b[32m`,
   [ModMap.default]: `\x1b[90m`,
+  frozen: `\x1b[96m`,
 };
 
 Buttons.close.addEventListener(`click`, () => {
@@ -68,6 +69,19 @@ Fields.last.addEventListener(`mouseup`, (evt) => {
   evt.target.classList.toggle(`sgv__last--accented`, false);
 });
 
+const updateMenuBarTitle = (data, classMod, isFrozen) => {
+  if (!CONFIG.WIDGET.MENU_BAR_MODE) {
+    return;
+  }
+
+  const trend = data.directionChar || ``;
+  const shownAge = Math.min(data.age, DATA_AGE_SHOW_LIMIT);
+  const frozenMark = isFrozen ? ` ❄` : ``;
+  const title = `${data.last}${trend ? ` ${trend}` : ``}${frozenMark} ${shownAge}m`;
+  const color = isFrozen ? MenuBarColors.frozen : MenuBarColors[classMod];
+  window.electronAPI.setMenuBarTitle(`${color}${title}\x1b[0m`);
+};
+
 const render = (data) => {
   Fields.last.textContent = data.last;
   Fields.delta.textContent = data.delta;
@@ -86,8 +100,10 @@ const render = (data) => {
     Fields.ageValue.textContent = `${DATA_AGE_SHOW_LIMIT}`;
   }
 
+  const isFrozen = CONFIG.WIDGET.AGE_LIMIT !== 0 && data.age > CONFIG.WIDGET.AGE_LIMIT;
+
   let classMod = ModMap.default;
-  if (CONFIG.WIDGET.AGE_LIMIT !== 0 && data.age > CONFIG.WIDGET.AGE_LIMIT) {
+  if (isFrozen) {
     Fields.sgv.classList.add(`sgv--frozen`);
   } else {
     if (Fields.sgv.classList.contains(`sgv--frozen`)) {
@@ -113,11 +129,7 @@ const render = (data) => {
     classMod,
   );
 
-  if (CONFIG.WIDGET.MENU_BAR_MODE) {
-    const trend = data.directionChar || ``;
-    const title = `${data.last}${trend ? ` ${trend}` : ``}`;
-    window.electronAPI.setMenuBarTitle(`${MenuBarColors[classMod]}${title}\x1b[0m`);
-  }
+  updateMenuBarTitle(data, classMod, isFrozen);
 };
 
 window.electronAPI.setAgeVisibility((_evt, show) => {
@@ -130,10 +142,12 @@ window.electronAPI.setAgeVisibility((_evt, show) => {
 
 let isAlertShown = false;
 let retry = 0;
+let lastRawData = null;
 
 const onSuccess = (result) => {
   retry = 0;
   isAlertShown = false;
+  lastRawData = result;
 
   flickerFields.forEach((element) => {
     element.classList.remove(`sgv--flicker`);
@@ -152,6 +166,7 @@ const onError = (errorMessage) => {
       /sgv__last--.*/,
       ModMap.default,
     );
+    window.electronAPI.setMenuBarTitle(`${MenuBarColors[ModMap.default]}--\x1b[0m`);
     alert(`error`, `Connection error`, msg);
     isAlertShown = true;
   }
@@ -189,5 +204,14 @@ document.addEventListener(`visibilitychange`, () => {
 setInterval(() => {
   getData(onSuccess, onError);
 }, CONFIG.NIGHTSCOUT.INTERVAL * 1000);
+
+// Keep the "N min" readout and frozen state fresh even when a request fails.
+// prepareData recomputes age from the current clock using the last good sample.
+setInterval(() => {
+  if (!CONFIG.WIDGET.MENU_BAR_MODE || !lastRawData) {
+    return;
+  }
+  render(prepareData(lastRawData, RenderParams));
+}, 15000);
 
 getData(onSuccess, onError);
