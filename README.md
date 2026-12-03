@@ -45,6 +45,13 @@ This branch adds an optional **Menu Bar / System Tray mode** (`SHOW IN MENU BAR 
 
 <figure>
   <p>
+    <img src="docs/screenshot-macos-menubar.png" alt="macOS menu bar readout" width="220"/>
+  </p>
+  <figcaption>macOS menu bar mode showing the owl template icon with colored glucose value, trend arrow, and data age.</figcaption>
+</figure>
+
+<figure>
+  <p>
     <img src="docs/screenshot-windows-tray.png" alt="Windows multi-icon antialiased tray preview" width="800"/>
   </p>
   <figcaption>Windows multi-icon system tray preview across light/dark taskbars (16px native size, 4× pixel zoom, and 32px at 200% DPI), including stale/frozen snowflake and disconnected states.</figcaption>
