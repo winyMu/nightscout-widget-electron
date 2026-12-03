@@ -1,31 +1,8 @@
 "use strict";
 
-const zlib = require(`zlib`);
 const { nativeImage } = require(`electron`);
 
-const ICON_SIZE = 32;
-
-// Compact 3x5 pixel font. Glyph widths vary so the value can stay as large as possible.
-const GLYPHS = {
-  [`0`]: [`111`, `101`, `101`, `101`, `111`],
-  [`1`]: [`010`, `110`, `010`, `010`, `111`],
-  [`2`]: [`111`, `001`, `111`, `100`, `111`],
-  [`3`]: [`111`, `001`, `111`, `001`, `111`],
-  [`4`]: [`101`, `101`, `111`, `001`, `001`],
-  [`5`]: [`111`, `100`, `111`, `001`, `111`],
-  [`6`]: [`111`, `100`, `111`, `101`, `111`],
-  [`7`]: [`111`, `001`, `010`, `010`, `010`],
-  [`8`]: [`111`, `101`, `111`, `101`, `111`],
-  [`9`]: [`111`, `101`, `111`, `001`, `111`],
-  [`.`]: [`0`, `0`, `0`, `0`, `1`],
-  [`-`]: [`000`, `000`, `111`, `000`, `000`],
-  [`m`]: [`000`, `111`, `101`, `101`, `101`],
-  [`↑`]: [`010`, `111`, `010`, `010`, `010`],
-  [`↓`]: [`010`, `010`, `010`, `111`, `010`],
-  [`→`]: [`000`, `010`, `111`, `010`, `000`],
-  [`↗`]: [`001`, `011`, `110`, `010`, `010`],
-  [`↘`]: [`100`, `110`, `011`, `010`, `010`],
-};
+const ICON_SIZE = 16;
 
 const TREND_ALIASES = {
   [`⇈`]: `↑`,
@@ -37,78 +14,30 @@ const TREND_ALIASES = {
 };
 
 const COLORS = {
-  [`31`]: [229, 57, 53],
-  [`33`]: [249, 168, 37],
-  [`32`]: [46, 125, 50],
-  [`90`]: [158, 158, 158],
-  [`96`]: [14, 181, 237],
-  default: [255, 255, 255],
+  [`31`]: `#E53935`,
+  [`33`]: `#F9A825`,
+  [`32`]: `#2E7D32`,
+  [`90`]: `#9E9E9E`,
+  [`96`]: `#0EB5ED`,
+  default: `#9E9E9E`,
 };
 
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-const crc32 = (buffer) => {
-  let crc = 0xFFFFFFFF;
-  for (const byte of buffer) {
-    crc = CRC_TABLE[(crc ^ byte) & 0xFF] ^ (crc >>> 8);
-  }
-  return (crc ^ 0xFFFFFFFF) >>> 0;
-};
-
-const chunk = (tag, data) => {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length, 0);
-  const body = Buffer.concat([Buffer.from(tag, `ascii`), data]);
-  const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(body), 0);
-  return Buffer.concat([length, body, checksum]);
-};
-
-const buildPng = (pixels) => {
-  const stride = ICON_SIZE * 4;
-  const raw = Buffer.alloc(ICON_SIZE * (stride + 1));
-  for (let y = 0; y < ICON_SIZE; y++) {
-    const offset = y * (stride + 1);
-    raw[offset] = 0;
-    pixels.copy(raw, offset + 1, y * stride, (y + 1) * stride);
-  }
-
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(ICON_SIZE, 0);
-  ihdr.writeUInt32BE(ICON_SIZE, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk(`IHDR`, ihdr),
-    chunk(`IDAT`, zlib.deflateSync(raw, { level: 9 })),
-    chunk(`IEND`, Buffer.alloc(0)),
-  ]);
-};
+const getIconColor = (colorCode) => COLORS[colorCode] || COLORS.default;
 
 const parseTitle = (title) => {
   const tokens = String(title || `--`).trim().split(/\s+/).filter(Boolean);
   let value = tokens.shift() || `--`;
   let trend = ``;
   let age = ``;
+  let frozen = false;
 
   for (const token of tokens) {
     if (token === `❄`) {
+      frozen = true;
       continue;
     }
-    if (/^\d+m$/.test(token)) {
-      age = token;
+    if (/^-?\d+m$/.test(token)) {
+      age = token.startsWith(`-`) ? `0m` : token;
     } else if (!trend) {
       trend = token;
     }
@@ -120,108 +49,186 @@ const parseTitle = (title) => {
     trend = trend || attached[2];
   }
 
-  return { value, trend, age };
+  return { value, trend, age, frozen };
 };
 
-const sanitize = (text) => {
-  return [...text]
-    .map((char) => TREND_ALIASES[char] || char)
-    .filter((char) => char in GLYPHS)
-    .join(``);
+const normalizeTrend = (trend) => {
+  const first = [...String(trend || ``)][0];
+  if (!first) {
+    return `-`;
+  }
+  return TREND_ALIASES[first] || first;
 };
 
-const columnsOf = (text, scale) => {
-  return [...text].reduce((width, char) => width + GLYPHS[char][0].length * scale, 0);
+const getSlotTexts = (title) => {
+  const { value, trend, age, frozen } = parseTitle(title);
+  return {
+    value: value || `--`,
+    trend: frozen ? `❄` : normalizeTrend(trend),
+    age: age || `--`,
+  };
 };
 
-const SEG_GAP = 2;
+const buildCanvasRenderScript = (slots, color, size = ICON_SIZE) => {
+  const payload = JSON.stringify({ slots, color, size });
+  return `(() => {
+    const { slots, color, size } = ${payload};
+    const fontFamily = '"Bahnschrift Condensed", "Arial Narrow", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+    const makeCanvas = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      return canvas;
+    };
 
-const layoutWidth = (segments) => {
-  return segments.reduce((width, seg) => width + columnsOf(seg.text, seg.scale), 0)
-    + Math.max(0, segments.length - 1) * SEG_GAP;
-};
+    const drawTextSlot = (text, targetHeightRatio, minScaleX) => {
+      const canvas = makeCanvas();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
 
-const drawLine = (pixels, segments, color) => {
-  const [r, g, b] = color;
-  const totalWidth = layoutWidth(segments);
-  let charX = Math.max(0, Math.floor((ICON_SIZE - totalWidth) / 2));
+      const maxWidth = size;
+      const targetHeight = size * targetHeightRatio;
+      const minFont = Math.max(6, size * 0.45);
+      let fontSize = size * 1.18;
+      ctx.font = '700 ' + fontSize + 'px ' + fontFamily;
 
-  for (const seg of segments) {
-    const glyphHeight = 5 * seg.scale;
-    const startY = ICON_SIZE - 2 - glyphHeight;
+      // Fit vertical cap-height using a reference digit ('8') so short
+      // punctuation such as '--' or '-' does not get blown up into a block.
+      const refMetrics = ctx.measureText('8');
+      const measuredHeight = (refMetrics.actualBoundingBoxAscent || 0) + (refMetrics.actualBoundingBoxDescent || 0);
+      if (measuredHeight > 0) {
+        fontSize = fontSize * (targetHeight / measuredHeight);
+        ctx.font = '700 ' + fontSize + 'px ' + fontFamily;
+      }
+      let metrics = ctx.measureText(text);
 
-    for (const char of seg.text) {
-      const glyph = GLYPHS[char];
-
-      for (let row = 0; row < glyph.length; row++) {
-        for (let col = 0; col < glyph[row].length; col++) {
-          if (glyph[row][col] !== `1`) {
-            continue;
+      // Condense horizontally down to minScaleX before reducing height for very wide values.
+      let scaleX = 1;
+      if (metrics.width > maxWidth) {
+        const neededScale = maxWidth / metrics.width;
+        if (neededScale >= minScaleX) {
+          scaleX = neededScale;
+        } else {
+          scaleX = minScaleX;
+          while (ctx.measureText(text).width * scaleX > maxWidth && fontSize > minFont) {
+            fontSize = Math.max(minFont, fontSize - 0.5);
+            ctx.font = '700 ' + fontSize + 'px ' + fontFamily;
           }
-
-          for (let dy = 0; dy < seg.scale; dy++) {
-            for (let dx = 0; dx < seg.scale; dx++) {
-              const x = charX + col * seg.scale + dx;
-              const y = startY + row * seg.scale + dy;
-              if (x >= ICON_SIZE || y >= ICON_SIZE) {
-                continue;
-              }
-
-              const offset = (y * ICON_SIZE + x) * 4;
-              pixels[offset] = r;
-              pixels[offset + 1] = g;
-              pixels[offset + 2] = b;
-              pixels[offset + 3] = 255;
-            }
+          metrics = ctx.measureText(text);
+          if (metrics.width * scaleX > maxWidth) {
+            scaleX = maxWidth / metrics.width;
           }
         }
       }
 
-      charX += glyph[0].length * seg.scale;
-    }
+      const ascent = metrics.actualBoundingBoxAscent;
+      const descent = metrics.actualBoundingBoxDescent;
+      let y = size / 2;
+      if (typeof ascent === 'number' && typeof descent === 'number' && (ascent + descent) > 0) {
+        y = size / 2 + (ascent - descent) / 2;
+      } else {
+        ctx.textBaseline = 'middle';
+      }
 
-    charX += SEG_GAP;
-  }
+      ctx.save();
+      ctx.translate(size / 2, y);
+      ctx.scale(scaleX, 1);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      return canvas.toDataURL('image/png');
+    };
+
+    const drawSnowflakeSlot = () => {
+      const canvas = makeCanvas();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(size / 2, size / 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.25, size * 0.085);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const arm = size * 0.39;
+      const branchPos = arm * 0.56;
+      const branchLen = arm * 0.32;
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -arm);
+        ctx.moveTo(-branchLen * 0.72, -branchPos - branchLen * 0.72);
+        ctx.lineTo(0, -branchPos);
+        ctx.lineTo(branchLen * 0.72, -branchPos - branchLen * 0.72);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+      return canvas.toDataURL('image/png');
+    };
+
+    const drawTrendSlot = (symbol) => {
+      if (symbol === '❄') {
+        return drawSnowflakeSlot();
+      }
+      const angles = { '→': 0, '↘': Math.PI / 4, '↓': Math.PI / 2, '↑': -Math.PI / 2, '↗': -Math.PI / 4 };
+      if (!(symbol in angles)) {
+        return drawTextSlot(symbol, 0.84, 0.65);
+      }
+
+      const canvas = makeCanvas();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      ctx.save();
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate(angles[symbol]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.75, size * 0.125);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const half = size * 0.35;
+      const head = size * 0.21;
+      ctx.beginPath();
+      ctx.moveTo(-half, 0);
+      ctx.lineTo(half, 0);
+      ctx.moveTo(half - head, -head);
+      ctx.lineTo(half, 0);
+      ctx.lineTo(half - head, head);
+      ctx.stroke();
+      ctx.restore();
+      return canvas.toDataURL('image/png');
+    };
+
+    return {
+      value: drawTextSlot(slots.value, 0.86, 0.62),
+      trend: drawTrendSlot(slots.trend),
+      age: drawTextSlot(slots.age, 0.78, 0.62),
+    };
+  })()`;
 };
 
-const renderValueIcon = (title, colorCode) => {
-  const { value, trend, age } = parseTitle(title);
-  const valueText = sanitize(value) || `-`;
-  const trendText = sanitize(trend);
-  const ageText = sanitize(age);
-  const ageShort = ageText.endsWith(`m`) ? ageText.slice(0, -1) : ageText;
-
-  // macOS draws a text title of arbitrary width. The Windows tray is a fixed
-  // 32x32 icon: keep everything on one line, but let the secondary readouts
-  // use a smaller font so the glucose value stays as large as possible.
-  const candidates = [
-    [[2, 2, 2], ageText],
-    [[2, 1, 1], ageText],
-    [[2, 1, 1], ageShort],
-    [[1, 1, 1], ageText],
-    [[1, 1, 1], ageShort],
-  ];
-
-  let segments = null;
-  for (const [[valueScale, trendScale, ageScale], shownAge] of candidates) {
-    const layout = [
-      { text: valueText, scale: valueScale },
-      { text: trendText, scale: trendScale },
-      { text: shownAge, scale: ageScale },
-    ].filter((seg) => seg.text);
-    if (layoutWidth(layout) <= ICON_SIZE) {
-      segments = layout;
-      break;
-    }
-  }
-  if (!segments) {
-    segments = [{ text: valueText, scale: 1 }];
-  }
-
-  const pixels = Buffer.alloc(ICON_SIZE * ICON_SIZE * 4);
-  drawLine(pixels, segments, COLORS[colorCode] || COLORS.default);
-
-  return nativeImage.createFromBuffer(buildPng(pixels));
+const renderTrayIcons = async (webContents, title, colorCode, size = ICON_SIZE) => {
+  const slots = getSlotTexts(title);
+  const color = getIconColor(colorCode);
+  const script = buildCanvasRenderScript(slots, color, size);
+  const dataUrls = await webContents.executeJavaScript(script, true);
+  return {
+    value: nativeImage.createFromDataURL(dataUrls.value),
+    trend: nativeImage.createFromDataURL(dataUrls.trend),
+    age: nativeImage.createFromDataURL(dataUrls.age),
+  };
 };
 
-module.exports = { renderValueIcon };
+module.exports = {
+  ICON_SIZE,
+  parseTitle,
+  getIconColor,
+  getSlotTexts,
+  buildCanvasRenderScript,
+  renderTrayIcons,
+};

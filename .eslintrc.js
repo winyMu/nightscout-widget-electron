@@ -46,6 +46,8 @@ module.exports = {
         "js/logger.js",
         "js/preload.js",
         "js/tray-icon.js",
+        "test/tray-icon.test.js",
+        "test/tray-integration.test.js",
         "main.js",
       ],
       parserOptions: {
@@ -58,6 +60,7 @@ module.exports = {
         browser: true,
         node: true,
         es2022: true,
+        jest: true,
       },
       extends: [
         "eslint:recommended",

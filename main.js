@@ -1,4 +1,5 @@
-const { app, BrowserWindow, powerMonitor, ipcMain, nativeTheme, shell, dialog, Tray, Menu, nativeImage } = require(`electron`);
+const { app, BrowserWindow, powerMonitor, ipcMain, nativeTheme, shell, dialog, Tray, Menu, nativeImage, screen } = require(`electron`);
+const crypto = require(`crypto`);
 const path = require(`path`);
 const { readFileSync } = require(`fs`);
 const { exec } = require(`child_process`);
@@ -6,7 +7,7 @@ const Store = require(`electron-store`);
 const Ajv = require(`ajv`);
 const log = require(`./js/logger`);
 const requestToUpdate = require(`./js/auto-update`);
-const { renderValueIcon } = require(`./js/tray-icon`);
+const { renderTrayIcons } = require(`./js/tray-icon`);
 
 const isDev = process.env.NODE_ENV === `development`;
 const isMac = process.platform == `darwin`;
@@ -50,7 +51,7 @@ if (config.size === 0) {
     config.clear();
     log.warn(`Config created successfully`);
   } catch (error) {
-    const errorMessage =`Failed to create config: ${error}`;
+    const errorMessage = `Failed to create config: ${error}`;
     alert(`error`, `Config wasn't created`, errorMessage);
     log.error(errorMessage);
   }
@@ -61,7 +62,25 @@ const configValid = validate(config.get());
 
 const isMenuBarMode = () => config.get(`WIDGET.MENU_BAR_MODE`) && (isMac || process.platform === `win32`);
 
+const WINDOWS_TRAY_SLOTS = [`age`, `trend`, `value`];
+
+// Windows Shell_NotifyIcon binds a tray GUID to the executable path.
+// Derive deterministic path-scoped UUIDs so portable ZIP and NSIS installs
+// do not collide while preserving per-install icon order across restarts.
+const getTrayGuid = (slotKey) => {
+  const bytes = crypto.createHash(`sha256`).update(`${process.execPath || `owlet`}:${slotKey}`).digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString(`hex`);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+};
+
 let tray = null;
+let trays = null;
+let trayWidget = null;
+let trayRedrawListener = null;
+let trayLoadListener = null;
+let trayRenderSeq = 0;
 let lastMenuBarTitle = ``;
 
 const getTranslation = () => {
@@ -76,14 +95,67 @@ const getTranslation = () => {
   }
 };
 
-const applyTrayTitle = (title) => {
+const destroyMenuBarTrays = () => {
+  trayRenderSeq++;
+  if (trayRedrawListener) {
+    screen.removeListener(`display-metrics-changed`, trayRedrawListener);
+    screen.removeListener(`display-added`, trayRedrawListener);
+    screen.removeListener(`display-removed`, trayRedrawListener);
+    trayRedrawListener = null;
+  }
+  if (trayLoadListener && trayWidget && trayWidget.mainWindow && !trayWidget.mainWindow.isDestroyed()) {
+    const wc = trayWidget.mainWindow.webContents;
+    if (wc && !wc.isDestroyed()) {
+      wc.removeListener(`did-finish-load`, trayLoadListener);
+    }
+  }
+  trayLoadListener = null;
+
+  const allTrays = trays ? Object.values(trays) : (tray ? [tray] : []);
+  for (const item of allTrays) {
+    if (item && !item.isDestroyed()) {
+      item.destroy();
+    }
+  }
+  tray = null;
+  trays = null;
+  trayWidget = null;
+};
+
+const getTrayIconSize = (activeTrays) => {
+  // Electron 27 converts the 1x bitmap directly to HICON on Windows;
+  // higher-scale nativeImage representations do not select a different
+  // tray bitmap. Render at the notification area's physical pixel size.
+  let display = screen.getPrimaryDisplay();
+  for (const item of activeTrays) {
+    try {
+      const bounds = item.getBounds();
+      if (bounds.width > 0 && bounds.height > 0) {
+        display = screen.getDisplayMatching(bounds);
+        break;
+      }
+    } catch {
+      // Hidden/overflow icons may not have bounds; keep the primary fallback.
+    }
+  }
+  return Math.round(16 * display.scaleFactor);
+};
+
+const applyTrayTitle = async (title) => {
   lastMenuBarTitle = title || ``;
-  if (!tray) {
+  if (isMac) {
+    if (tray && !tray.isDestroyed()) {
+      tray.setTitle(lastMenuBarTitle);
+    }
     return;
   }
 
-  if (isMac) {
-    tray.setTitle(lastMenuBarTitle);
+  if (!trays || !trayWidget) {
+    return;
+  }
+
+  const activeTrays = Object.values(trays).filter((item) => item && !item.isDestroyed());
+  if (activeTrays.length === 0) {
     return;
   }
 
@@ -92,38 +164,101 @@ const applyTrayTitle = (title) => {
   const ansiCodePattern = new RegExp(`${esc}\\[(\\d+)m`);
   const plain = lastMenuBarTitle.replace(ansiPattern, ``).trim();
   const colorCode = (lastMenuBarTitle.match(ansiCodePattern) || [])[1];
+  const tooltip = `Owlet${plain ? `: ${plain}` : ``}`;
 
-  tray.setImage(renderValueIcon(plain, colorCode));
-  tray.setToolTip(`Owlet${plain ? `: ${plain}` : ``}`);
+  for (const item of activeTrays) {
+    item.setToolTip(tooltip);
+  }
+
+  const seq = ++trayRenderSeq;
+  try {
+    if (!trayWidget.mainWindow || trayWidget.mainWindow.isDestroyed()) {
+      return;
+    }
+    const webContents = trayWidget.mainWindow.webContents;
+    if (!webContents || webContents.isDestroyed() || webContents.isLoading()) {
+      return;
+    }
+
+    const iconSize = getTrayIconSize(activeTrays);
+    const icons = await renderTrayIcons(webContents, plain, colorCode, iconSize);
+    if (seq !== trayRenderSeq || !trays) {
+      return;
+    }
+    for (const key of WINDOWS_TRAY_SLOTS) {
+      const item = trays[key];
+      if (item && !item.isDestroyed() && icons[key]) {
+        item.setImage(icons[key]);
+      }
+    }
+  } catch (error) {
+    log.warn(`Failed to render Windows tray icons: ${error}`);
+  }
 };
 
 const createMenuBarTray = (widget) => {
+  destroyMenuBarTrays();
+
   const iconFile = isMac ? `menubarTemplate.png` : `32x32.png`;
   const icon = nativeImage.createFromPath(path.join(__dirname, `asset/icons/png/${iconFile}`));
   if (isMac) {
     icon.setTemplateImage(true);
   }
 
-  tray = new Tray(icon);
-  tray.setToolTip(`Owlet`);
-  applyTrayTitle(lastMenuBarTitle);
-
   const t = getTranslation().menubar;
   const showSettings = () => {
     widget.settingsWindow.center();
     widget.settingsWindow.show();
   };
-
-  tray.setContextMenu(Menu.buildFromTemplate([
+  const contextMenu = Menu.buildFromTemplate([
     { label: t.settings, click: showSettings },
     {
       label: t.open_site,
       click: () => shell.openExternal(config.get(`NIGHTSCOUT.URL`)),
     },
     { type: `separator` },
-    { label: t.quit, click: () => app.exit() },
-  ]));
-  tray.on(`click`, showSettings);
+    {
+      label: t.quit,
+      click: () => {
+        destroyMenuBarTrays();
+        app.exit();
+      },
+    },
+  ]);
+
+  trayWidget = widget;
+
+  try {
+    if (isMac) {
+      tray = new Tray(icon);
+      tray.setToolTip(`Owlet`);
+      tray.setContextMenu(contextMenu);
+      tray.on(`click`, showSettings);
+    } else {
+      trays = {};
+      for (const key of WINDOWS_TRAY_SLOTS) {
+        const item = new Tray(icon, getTrayGuid(key));
+        trays[key] = item;
+        item.setToolTip(`Owlet`);
+        item.setContextMenu(contextMenu);
+        item.on(`click`, showSettings);
+      }
+      tray = trays.value;
+
+      trayRedrawListener = () => applyTrayTitle(lastMenuBarTitle);
+      screen.on(`display-metrics-changed`, trayRedrawListener);
+      screen.on(`display-added`, trayRedrawListener);
+      screen.on(`display-removed`, trayRedrawListener);
+
+      trayLoadListener = () => applyTrayTitle(lastMenuBarTitle);
+      widget.mainWindow.webContents.on(`did-finish-load`, trayLoadListener);
+    }
+  } catch (error) {
+    destroyMenuBarTrays();
+    throw error;
+  }
+
+  applyTrayTitle(lastMenuBarTitle);
 
   widget.mainWindow.webContents.setBackgroundThrottling(false);
   widget.mainWindow.hide();
@@ -381,6 +516,7 @@ app.whenReady().then(() => {
 
   ipcMain.on(`close-window`, (evt) => {
     if (evt.sender.getTitle() === `Owlet`) {
+      destroyMenuBarTrays();
       app.exit();
       log.info(`App was closed due to close-window event`);
     } else {
@@ -395,6 +531,7 @@ app.whenReady().then(() => {
       options.execPath = process.env.APPIMAGE;
       options.args.unshift(`--appimage-extract-and-run`);
     }
+    destroyMenuBarTrays();
     app.relaunch(options);
     app.exit();
     log.info(`App was restarted due to renderer event`);
@@ -543,6 +680,10 @@ if (isMac) {
     }
   });
 }
+
+app.on(`before-quit`, () => {
+  destroyMenuBarTrays();
+});
 
 app.on(`window-all-closed`, () => {
   app.quit();
