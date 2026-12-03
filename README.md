@@ -52,9 +52,9 @@ This branch adds an optional **Menu Bar / System Tray mode** (`SHOW IN MENU BAR 
 
 <figure>
   <p>
-    <img src="docs/screenshot-windows-tray.png" alt="Windows multi-icon antialiased tray preview" width="800"/>
+    <img src="docs/screenshot-windows-tray.png" alt="Windows multi-icon antialiased tray preview" width="620"/>
   </p>
-  <figcaption>Windows multi-icon system tray preview across light/dark taskbars (16px native size, 4× pixel zoom, and 32px at 200% DPI), including stale/frozen snowflake and disconnected states.</figcaption>
+  <figcaption>Windows multi-icon system tray preview on dark and light taskbars, including stale/frozen snowflake and disconnected states.</figcaption>
 </figure>
 
 
