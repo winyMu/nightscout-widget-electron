@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="UTF-8">
-    <link href="./styles.css" rel="stylesheet">
-    <title>Nightscout Widget Settings</title>
-  </head>
+
+<head>
+  <meta charset="UTF-8">
+  <link href="./styles.css" rel="stylesheet">
+  <title>Nightscout Widget Settings</title>
+</head>
+
 <body>
   <main class="settings">
     <header class="settings-header">
@@ -12,6 +14,7 @@
       <div class="settings-language">
         <button class="settings-language__button">en</button>
         <ul class="language-list">
+          <li class="language-list__item" data-value="zh" tabindex="0">Chinese</li>
           <li class="language-list__item" data-value="en" tabindex="0">English</li>
           <li class="language-list__item" data-value="he" tabindex="0">Hebrew</li>
           <li class="language-list__item" data-value="it" tabindex="0">Italian</li>
@@ -32,23 +35,31 @@
         <section class="settings-field settings-fields__nightscout">
           <h2 class="settings-field__title" data-i18n="settings.nightscout.title">Nightscout API settings</h2>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--text" type="text" name="nightscout-url" id="nightscout-url" spellcheck="false" required>
-            <label class="settings-input__label" for="nightscout-url" data-i18n="settings.nightscout.url">Nightscout URL</label>
+            <input class="settings-input__field settings-input__field--text" type="text" name="nightscout-url"
+              id="nightscout-url" spellcheck="false" required>
+            <label class="settings-input__label" for="nightscout-url" data-i18n="settings.nightscout.url">Nightscout
+              URL</label>
           </div>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--text" type="text" name="nightscout-token" id="nightscout-token" spellcheck="false" required>
-            <label class="settings-input__label" for="nightscout-token" data-i18n="settings.nightscout.token">Nightscout token</label>
+            <input class="settings-input__field settings-input__field--text" type="text" name="nightscout-token"
+              id="nightscout-token" spellcheck="false" required>
+            <label class="settings-input__label" for="nightscout-token" data-i18n="settings.nightscout.token">Nightscout
+              token</label>
           </div>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" name="nightscout-interval" id="nightscout-interval" required>
-            <label class="settings-input__label" for="nightscout-interval" data-i18n="settings.nightscout.interval">Nightscout request interval (sec.)</label>
+            <input class="settings-input__field settings-input__field--number" type="number" name="nightscout-interval"
+              id="nightscout-interval" required>
+            <label class="settings-input__label" for="nightscout-interval"
+              data-i18n="settings.nightscout.interval">Nightscout request interval (sec.)</label>
           </div>
         </section>
         <section class="settings-field settings-fields__widget">
           <h2 class="settings-field__title" data-i18n="settings.widget.title">Widget preferences</h2>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" step="1" min="0" max="999" name="age-limit" id="age-limit" required>
-            <label class="settings-input__label" for="age-limit" data-i18n="settings.widget.age_limit">Age limit (min.)</label>
+            <input class="settings-input__field settings-input__field--number" type="number" step="1" min="0" max="999"
+              name="age-limit" id="age-limit" required>
+            <label class="settings-input__label" for="age-limit" data-i18n="settings.widget.age_limit">Age limit
+              (min.)</label>
           </div>
           <div class="settings-input">
             <input class="settings-input__check" type="checkbox" name="show-age" id="show-age">
@@ -75,33 +86,41 @@
             <input class="settings-input__check" type="checkbox" name="menu-bar-mode" id="menu-bar-mode">
             <label class="settings-input__check-wrapper" for="menu-bar-mode">
               <span class="settings-input__field settings-input__field--checkbox"></span>
-              <span class="settings-input__label" data-i18n="settings.widget.menu_bar_mode">Show in menu bar / system tray</span>
+              <span class="settings-input__label" data-i18n="settings.widget.menu_bar_mode">Show in menu bar / system
+                tray</span>
             </label>
           </div>
         </section>
         <section class="settings-field settings-fields__bg">
           <h2 class="settings-field__title" data-i18n="settings.bg.title">Blood sugar levels preferences</h2>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-high" id="bg-high" required>
+            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-high"
+              id="bg-high" required>
             <label class="settings-input__label" for="bg-high" data-i18n="settings.bg.high"">High level threshold</label>
           </div>
-          <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-target-top" id="bg-target-top" required>
-            <label class="settings-input__label" for="bg-target-top" data-i18n="settings.bg.target.top">Target top level</label>
+          <div class=" settings-input">
+              <input class="settings-input__field settings-input__field--number" type="number" step="0.1"
+                name="bg-target-top" id="bg-target-top" required>
+              <label class="settings-input__label" for="bg-target-top" data-i18n="settings.bg.target.top">Target top
+                level</label>
           </div>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-target-bottom" id="bg-target-bottom" required>
-            <label class="settings-input__label" for="bg-target-bottom" data-i18n="settings.bg.target.bottom">Target bottom level</label>
+            <input class="settings-input__field settings-input__field--number" type="number" step="0.1"
+              name="bg-target-bottom" id="bg-target-bottom" required>
+            <label class="settings-input__label" for="bg-target-bottom" data-i18n="settings.bg.target.bottom">Target
+              bottom level</label>
           </div>
           <div class="settings-input">
-            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-low" id="bg-low" required>
+            <input class="settings-input__field settings-input__field--number" type="number" step="0.1" name="bg-low"
+              id="bg-low" required>
             <label class="settings-input__label" for="bg-low" data-i18n="settings.bg.low">Low level threshold</label>
           </div>
         </section>
       </div>
       <footer class="settings-footer">
         <div class="settings-footer__buttons">
-          <button class="settings-button" type="submit" id="button-submit" data-i18n="settings.button-save">Save</button>
+          <button class="settings-button" type="submit" id="button-submit"
+            data-i18n="settings.button-save">Save</button>
           <button class="settings-button" type="button" id="button-test" data-i18n="settings.button-test">Test</button>
         </div>
         <div class="settings-footer__meta">
@@ -113,4 +132,5 @@
   </main>
   <script type="module" src="./js/settings.js"></script>
 </body>
+
 </html>

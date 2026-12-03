@@ -3,7 +3,7 @@
 const log = window.electronAPI.logger;
 
 class Translator {
-  _availableLanguages = [`en`, `es`, `he`, `it`, `pl`, `ru`, `sk`];
+  _availableLanguages = [`en`, `es`, `he`, `it`, `pl`, `ru`, `sk`, `zh`];
   _language = `en`;
   _direction = `ltr`;
 

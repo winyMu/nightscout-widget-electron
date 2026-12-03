@@ -562,10 +562,9 @@ app.whenReady().then(() => {
     }
 
     const systemLanguages = app.getPreferredSystemLanguages();
-    let systemLanguage = systemLanguages[0];
+    let systemLanguage = systemLanguages[0] || `en`;
 
-    const countryCodeRegex = /^[a-z]{2}-[A-Z]{2}$/;
-    if (countryCodeRegex.test(systemLanguage)) {
+    if (systemLanguage.includes(`-`)) {
       systemLanguage = systemLanguage.split(`-`)[0];
     }
 

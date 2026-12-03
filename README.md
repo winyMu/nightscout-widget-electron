@@ -33,9 +33,9 @@ I was inspired by the [mlukasek/M5_NightscoutMon](https://github.com/mlukasek/M5
 <img src="docs/screenshot-widget.png" alt="Screenshot-widget" width="300"/>
 
 
-## `menubar-mode` Branch Updates
+## Menu Bar / System Tray Mode
 
-This branch adds an optional **Menu Bar / System Tray mode** (`SHOW IN MENU BAR / SYSTEM TRAY` in Settings) so you can monitor blood glucose directly in the OS bar without keeping a floating desktop window open:
+Owlet includes an optional **Menu Bar / System Tray mode** (**SHOW IN MENU BAR / SYSTEM TRAY** in Settings) so you can monitor blood glucose directly in the OS bar without keeping a floating desktop window open:
 
 - **macOS Menu Bar**: Displays the owl template icon alongside native text showing the current glucose reading, trend arrow, data age (`Xm`), and frozen indicator (`❄`) with threshold-based colors.
 - **Windows Multi-Icon System Tray**: Renders **three independent antialiased tray icons** — **Value**, **Trend** (automatically switches to an ice-blue vector snowflake `❄` when data is stale/frozen), and **Data Age** (up to `999m`).
@@ -149,7 +149,7 @@ The app uses the following Abbot™ FreeStyle Libre™ sensors algorithm to reco
   </p>
 </figure>
 
-- **SHOW IN MENU BAR / SYSTEM TRAY** - (*default: disabled*) this fork-specific option replaces the floating desktop widget with a compact readout in the macOS menu bar or the Windows system tray. On macOS the current glucose value, trend arrow, data age, and frozen marker (`❄`) are shown next to a small owl icon. On Windows, where a tray title cannot be rendered as native text, the readout is split across three independent antialiased tray icons (value, trend/snowflake, and age) rendered at the tray display's physical DPI. Both platforms color the readout green / yellow / red according to the thresholds below (ice-blue with `❄` when frozen/stale, gray `--` when disconnected), and show the full text in the tray tooltip. Click any tray icon (or choose **Settings...** from its right-click menu) to reopen settings; the menu also offers **Open Nightscout** and **Quit Owlet**. The option is hidden on Linux, where tray text rendering is not supported.
+- **SHOW IN MENU BAR / SYSTEM TRAY** - (*default: disabled*) this option replaces the floating desktop widget with a compact readout in the macOS menu bar or the Windows system tray. On macOS the current glucose value, trend arrow, data age, and frozen marker (`❄`) are shown next to a small owl icon. On Windows, where a tray title cannot be rendered as native text, the readout is split across three independent antialiased tray icons (value, trend/snowflake, and age) rendered at the tray display's physical DPI. Both platforms color the readout green / yellow / red according to the thresholds below (ice-blue with `❄` when frozen/stale, gray `--` when disconnected), and show the full text in the tray tooltip. Click any tray icon (or choose **Settings...** from its right-click menu) to reopen settings; the menu also offers **Open Nightscout** and **Quit Owlet**. The option is hidden on Linux, where tray text rendering is not supported.
 
 You can find more information on the approach to using trend arrows to adjust insulin doses in the article of the **Journal of the Endocrine Society**: [Approach to Using Trend Arrows in the FreeStyle Libre Flash Glucose Monitoring Systems in Adults](https://academic.oup.com/jes/article/2/12/1320/5181247). 
 
@@ -187,6 +187,7 @@ Set the blood sugar tracking parameters using the following guides:
 </figure>
 
 - Currently, the application offers the following languages:
+  - Chinese
   - English
   - Hebrew
   - Italian

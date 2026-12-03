@@ -1,0 +1,38 @@
+{
+  "settings": {
+    "title": "小组件设置",
+    "nightscout": {
+      "title": "Nightscout API 设置",
+      "url": "Nightscout 地址",
+      "token": "Nightscout 令牌",
+      "interval": "Nightscout 请求间隔（秒）"
+    },
+    "widget": {
+      "title": "小组件偏好设置",
+      "age_limit": "过期提示阈值（分钟）",
+      "show_age": "显示数据时间",
+      "calc_trend": "自动计算趋势",
+      "menu_bar_mode": "在菜单栏 / 系统托盘中显示",
+      "units_in_mmol": "使用 mmol/L 单位"
+    },
+    "bg": {
+      "title": "血糖范围偏好设置",
+      "high": "高血糖阈值",
+      "low": "低血糖阈值",
+      "target": {
+        "top": "目标上限",
+        "bottom": "目标下限"
+      }
+    },
+    "disabled_feature": "该功能暂不可用",
+    "show_logs": "日志 ...",
+    "button-save": "保存",
+    "button-test": "测试",
+    "help_to_translate": "协助翻译"
+  },
+  "menubar": {
+    "settings": "设置...",
+    "open_site": "打开 Nightscout",
+    "quit": "退出 Owlet"
+  }
+}
