@@ -465,6 +465,7 @@ app.whenReady().then(() => {
       config.set(`WIDGET.SHOW_AGE`, data[`show-age`]);
       config.set(`WIDGET.UNITS_IN_MMOL`, data[`units-in-mmol`]);
       config.set(`WIDGET.CALC_TREND`, data[`calc-trend`]);
+      config.set(`WIDGET.MENU_BAR_MODE`, data[`menu-bar-mode`]);
       config.set(`BG.HIGH`, parseFloat(data[`bg-high`]));
       config.set(`BG.LOW`, parseFloat(data[`bg-low`]));
       config.set(`BG.TARGET.TOP`, parseFloat(data[`bg-target-top`]));
