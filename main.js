@@ -296,7 +296,7 @@ const createWindow = () => {
 
   const settingsBounds = {
     width: 800,
-    height: 530,
+    height: 600,
   };
 
   const getPosition = () => {

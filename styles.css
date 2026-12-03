@@ -222,7 +222,7 @@ a:focus-visible {
 
 .settings-fields {
   display: grid;
-  grid-template-columns: 42% auto;
+  grid-template-columns: 50% auto;
 }
   .settings-fields__nightscout {
     grid-column: span 2;
