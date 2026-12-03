@@ -33,6 +33,24 @@ I was inspired by the [mlukasek/M5_NightscoutMon](https://github.com/mlukasek/M5
 <img src="docs/screenshot-widget.png" alt="Screenshot-widget" width="300"/>
 
 
+## `menubar-mode` Branch Updates
+
+This branch adds an optional **Menu Bar / System Tray mode** (`SHOW IN MENU BAR / SYSTEM TRAY` in Settings) so you can monitor blood glucose directly in the OS bar without keeping a floating desktop window open:
+
+- **macOS Menu Bar**: Displays the owl template icon alongside native text showing the current glucose reading, trend arrow, data age (`Xm`), and frozen indicator (`❄`) with threshold-based colors.
+- **Windows Multi-Icon System Tray**: Renders **three independent antialiased tray icons** — **Value**, **Trend** (automatically switches to an ice-blue vector snowflake `❄` when data is stale/frozen), and **Data Age** (up to `999m`).
+  - Uses Chromium Canvas 2D with condensed antialiased typography (`Bahnschrift Condensed` / `Arial Narrow`) and crisp vector arrows/snowflakes sized to the active monitor's physical DPI (100%–200%+), keeping readings such as `4.4`, `10.0`, `100.4`, and `999m` legible inside 16px tray slots.
+  - Shares status colors across all three icons (green / yellow / red / ice-blue frozen / gray disconnected), full-text tooltips, left-click to open Settings, right-click menu (**Settings...**, **Open Nightscout**, **Quit**), and full tray cleanup on quit/restart.
+  - Note: Windows controls tray icon spacing, overflow folding, and user-defined ordering; path-scoped tray GUIDs are used so Windows remembers your arrangement across restarts.
+
+<figure>
+  <p>
+    <img src="docs/screenshot-windows-tray.png" alt="Windows multi-icon antialiased tray preview" width="800"/>
+  </p>
+  <figcaption>Windows multi-icon system tray preview across light/dark taskbars (16px native size, 4× pixel zoom, and 32px at 200% DPI), including stale/frozen snowflake and disconnected states.</figcaption>
+</figure>
+
+
 ## Installation packages
 
 [![Download for Windows](https://img.shields.io/badge/Download-Windows%20.exe-0078D4?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0yIDMuNWw5LTEuMnY5LjJIMnptMTAtMS4zIDEwLTEuM3YxMC42SDEyem0tMTAgMTAuMmg5djkuM0wyIDIwLjV6bTEwIDBoMTBWMjNsLTEwLTEuM3oiLz48L3N2Zz4=)](https://github.com/kashamalasha/nightscout-widget-electron/releases/download/v0.8.2-beta/Owlet-0.8.2-beta-win-x64.exe)
@@ -124,7 +142,7 @@ The app uses the following Abbot™ FreeStyle Libre™ sensors algorithm to reco
   </p>
 </figure>
 
-- **SHOW IN MENU BAR / SYSTEM TRAY** - (*default: disabled*) this fork-specific option replaces the floating desktop widget with a compact readout in the macOS menu bar or the Windows system tray. On macOS the current glucose value and trend arrow are shown next to a small owl icon. On Windows, where a tray title cannot be rendered as text, the value itself is drawn into a 32x32 tray icon. Both platforms color the readout green / orange / red according to the thresholds below (gray when the data is stale), and show the full text in the tray tooltip. Click the tray item (or choose **Settings...** from its right-click menu) to reopen settings; the menu also offers **Open Nightscout** and **Quit Owlet**. The option is hidden on Linux, where tray text rendering is not supported.
+- **SHOW IN MENU BAR / SYSTEM TRAY** - (*default: disabled*) this fork-specific option replaces the floating desktop widget with a compact readout in the macOS menu bar or the Windows system tray. On macOS the current glucose value, trend arrow, data age, and frozen marker (`❄`) are shown next to a small owl icon. On Windows, where a tray title cannot be rendered as native text, the readout is split across three independent antialiased tray icons (value, trend/snowflake, and age) rendered at the tray display's physical DPI. Both platforms color the readout green / yellow / red according to the thresholds below (ice-blue with `❄` when frozen/stale, gray `--` when disconnected), and show the full text in the tray tooltip. Click any tray icon (or choose **Settings...** from its right-click menu) to reopen settings; the menu also offers **Open Nightscout** and **Quit Owlet**. The option is hidden on Linux, where tray text rendering is not supported.
 
 You can find more information on the approach to using trend arrows to adjust insulin doses in the article of the **Journal of the Endocrine Society**: [Approach to Using Trend Arrows in the FreeStyle Libre Flash Glucose Monitoring Systems in Adults](https://academic.oup.com/jes/article/2/12/1320/5181247). 
 
