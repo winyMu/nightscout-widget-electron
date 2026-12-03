@@ -4,8 +4,8 @@ const zlib = require(`zlib`);
 const { nativeImage } = require(`electron`);
 
 const ICON_SIZE = 32;
-const LINE_GAP = 2;
 
+// Compact 3x5 pixel font. Glyph widths vary so the value can stay as large as possible.
 const GLYPHS = {
   [`0`]: [`111`, `101`, `101`, `101`, `111`],
   [`1`]: [`010`, `110`, `010`, `010`, `111`],
@@ -19,14 +19,12 @@ const GLYPHS = {
   [`9`]: [`111`, `101`, `111`, `001`, `111`],
   [`.`]: [`0`, `0`, `0`, `0`, `1`],
   [`-`]: [`000`, `000`, `111`, `000`, `000`],
-  [`m`]: [`00000`, `11110`, `10101`, `10101`, `10101`],
-  [` `]: [`000`, `000`, `000`, `000`, `000`],
-  [`↑`]: [`00100`, `01110`, `11111`, `00100`, `00100`],
-  [`↓`]: [`00100`, `00100`, `11111`, `01110`, `00100`],
-  [`→`]: [`00000`, `01000`, `11110`, `11110`, `01000`],
-  [`↗`]: [`00001`, `00011`, `00110`, `11100`, `10000`],
-  [`↘`]: [`10000`, `01100`, `00110`, `00011`, `00001`],
-  [`❄`]: [`101`, `010`, `111`, `010`, `101`],
+  [`m`]: [`000`, `111`, `101`, `101`, `101`],
+  [`↑`]: [`010`, `111`, `010`, `010`, `010`],
+  [`↓`]: [`010`, `010`, `010`, `111`, `010`],
+  [`→`]: [`000`, `010`, `111`, `010`, `000`],
+  [`↗`]: [`001`, `011`, `110`, `010`, `010`],
+  [`↘`]: [`100`, `110`, `011`, `010`, `010`],
 };
 
 const TREND_ALIASES = {
@@ -104,12 +102,12 @@ const parseTitle = (title) => {
   let value = tokens.shift() || `--`;
   let trend = ``;
   let age = ``;
-  let frozen = false;
 
   for (const token of tokens) {
     if (token === `❄`) {
-      frozen = true;
-    } else if (/^\d+m$/.test(token)) {
+      continue;
+    }
+    if (/^\d+m$/.test(token)) {
       age = token;
     } else if (!trend) {
       trend = token;
@@ -122,7 +120,7 @@ const parseTitle = (title) => {
     trend = trend || attached[2];
   }
 
-  return { value, trend, age, frozen };
+  return { value, trend, age };
 };
 
 const sanitize = (text) => {
@@ -132,93 +130,96 @@ const sanitize = (text) => {
     .join(``);
 };
 
-const textWidth = (text, scale, spacing = 0) => {
-  const chars = [...text];
-  return chars.reduce((width, char) => width + GLYPHS[char][0].length * scale, 0)
-    + Math.max(0, chars.length - 1) * spacing;
+const columnsOf = (text, scale) => {
+  return [...text].reduce((width, char) => width + GLYPHS[char][0].length * scale, 0);
 };
 
-const fitScale = (text, scales) => {
-  for (const scale of scales) {
-    if (textWidth(text, scale) <= ICON_SIZE) {
-      return scale;
-    }
-  }
-  return scales[scales.length - 1];
+const SEG_GAP = 2;
+
+const layoutWidth = (segments) => {
+  return segments.reduce((width, seg) => width + columnsOf(seg.text, seg.scale), 0)
+    + Math.max(0, segments.length - 1) * SEG_GAP;
 };
 
-const drawLine = (pixels, text, scale, startY, color, spacing = 0) => {
-  if (!text) {
-    return 0;
-  }
-
-  const glyphHeight = 5 * scale;
-  const totalWidth = textWidth(text, scale, spacing);
-  let charX = Math.max(0, Math.floor((ICON_SIZE - totalWidth) / 2));
+const drawLine = (pixels, segments, color) => {
   const [r, g, b] = color;
+  const totalWidth = layoutWidth(segments);
+  let charX = Math.max(0, Math.floor((ICON_SIZE - totalWidth) / 2));
 
-  for (const char of text) {
-    const glyph = GLYPHS[char];
+  for (const seg of segments) {
+    const glyphHeight = 5 * seg.scale;
+    const startY = ICON_SIZE - 2 - glyphHeight;
 
-    for (let row = 0; row < glyph.length; row++) {
-      for (let col = 0; col < glyph[row].length; col++) {
-        if (glyph[row][col] !== `1`) {
-          continue;
-        }
+    for (const char of seg.text) {
+      const glyph = GLYPHS[char];
 
-        for (let dy = 0; dy < scale; dy++) {
-          for (let dx = 0; dx < scale; dx++) {
-            const x = charX + col * scale + dx;
-            const y = startY + row * scale + dy;
-            if (x >= ICON_SIZE || y >= ICON_SIZE) {
-              continue;
+      for (let row = 0; row < glyph.length; row++) {
+        for (let col = 0; col < glyph[row].length; col++) {
+          if (glyph[row][col] !== `1`) {
+            continue;
+          }
+
+          for (let dy = 0; dy < seg.scale; dy++) {
+            for (let dx = 0; dx < seg.scale; dx++) {
+              const x = charX + col * seg.scale + dx;
+              const y = startY + row * seg.scale + dy;
+              if (x >= ICON_SIZE || y >= ICON_SIZE) {
+                continue;
+              }
+
+              const offset = (y * ICON_SIZE + x) * 4;
+              pixels[offset] = r;
+              pixels[offset + 1] = g;
+              pixels[offset + 2] = b;
+              pixels[offset + 3] = 255;
             }
-
-            const offset = (y * ICON_SIZE + x) * 4;
-            pixels[offset] = r;
-            pixels[offset + 1] = g;
-            pixels[offset + 2] = b;
-            pixels[offset + 3] = 255;
           }
         }
       }
+
+      charX += glyph[0].length * seg.scale;
     }
 
-    charX += glyph[0].length * scale + spacing;
+    charX += SEG_GAP;
   }
-
-  return glyphHeight;
 };
 
 const renderValueIcon = (title, colorCode) => {
-  const { value, trend, age, frozen } = parseTitle(title);
+  const { value, trend, age } = parseTitle(title);
   const valueText = sanitize(value) || `-`;
-  const valueScale = fitScale(valueText, [4, 3, 2]);
+  const trendText = sanitize(trend);
+  const ageText = sanitize(age);
+  const ageShort = ageText.endsWith(`m`) ? ageText.slice(0, -1) : ageText;
 
-  const SUB_SPACING = 2;
-  const snowflake = frozen ? `❄` : ``;
-  const fitsLine = (text, scale) => textWidth(text, scale, SUB_SPACING) <= ICON_SIZE;
-  let subText = sanitize(`${trend}${age}${snowflake}`);
-  if (!fitsLine(subText, 2)) {
-    subText = sanitize(`${trend}${age}`);
+  // macOS draws a text title of arbitrary width. The Windows tray is a fixed
+  // 32x32 icon: keep everything on one line, but let the secondary readouts
+  // use a smaller font so the glucose value stays as large as possible.
+  const candidates = [
+    [[2, 2, 2], ageText],
+    [[2, 1, 1], ageText],
+    [[2, 1, 1], ageShort],
+    [[1, 1, 1], ageText],
+    [[1, 1, 1], ageShort],
+  ];
+
+  let segments = null;
+  for (const [[valueScale, trendScale, ageScale], shownAge] of candidates) {
+    const layout = [
+      { text: valueText, scale: valueScale },
+      { text: trendText, scale: trendScale },
+      { text: shownAge, scale: ageScale },
+    ].filter((seg) => seg.text);
+    if (layoutWidth(layout) <= ICON_SIZE) {
+      segments = layout;
+      break;
+    }
   }
-  if (!fitsLine(subText, 2)) {
-    subText = sanitize(`${age}`);
+  if (!segments) {
+    segments = [{ text: valueText, scale: 1 }];
   }
-  const subScale = subText ? [3, 2, 1].find((scale) => fitsLine(subText, scale)) || 1 : 0;
 
-  const valueHeight = 5 * valueScale;
-  const subHeight = subText ? 5 * subScale : 0;
-  const totalHeight = valueHeight + (subText ? LINE_GAP + subHeight : 0);
-  const startY = Math.max(0, Math.floor((ICON_SIZE - totalHeight) / 2));
-
-  const color = COLORS[colorCode] || COLORS.default;
   const pixels = Buffer.alloc(ICON_SIZE * ICON_SIZE * 4);
-
-  drawLine(pixels, valueText, valueScale, startY, color);
-  if (subText) {
-    drawLine(pixels, subText, subScale, startY + valueHeight + LINE_GAP, color, SUB_SPACING);
-  }
+  drawLine(pixels, segments, COLORS[colorCode] || COLORS.default);
 
   return nativeImage.createFromBuffer(buildPng(pixels));
 };
