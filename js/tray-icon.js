@@ -4,8 +4,7 @@ const zlib = require(`zlib`);
 const { nativeImage } = require(`electron`);
 
 const ICON_SIZE = 32;
-const SCALE = 2;
-const ADVANCE = 8;
+const LINE_GAP = 2;
 
 const GLYPHS = {
   [`0`]: [`111`, `101`, `101`, `101`, `111`],
@@ -18,9 +17,25 @@ const GLYPHS = {
   [`7`]: [`111`, `001`, `010`, `010`, `010`],
   [`8`]: [`111`, `101`, `111`, `101`, `111`],
   [`9`]: [`111`, `101`, `111`, `001`, `111`],
-  [`.`]: [`000`, `000`, `000`, `000`, `010`],
+  [`.`]: [`0`, `0`, `0`, `0`, `1`],
   [`-`]: [`000`, `000`, `111`, `000`, `000`],
+  [`m`]: [`00000`, `11110`, `10101`, `10101`, `10101`],
   [` `]: [`000`, `000`, `000`, `000`, `000`],
+  [`↑`]: [`00100`, `01110`, `11111`, `00100`, `00100`],
+  [`↓`]: [`00100`, `00100`, `11111`, `01110`, `00100`],
+  [`→`]: [`00000`, `01000`, `11110`, `11110`, `01000`],
+  [`↗`]: [`00001`, `00011`, `00110`, `11100`, `10000`],
+  [`↘`]: [`10000`, `01100`, `00110`, `00011`, `00001`],
+  [`❄`]: [`101`, `010`, `111`, `010`, `101`],
+};
+
+const TREND_ALIASES = {
+  [`⇈`]: `↑`,
+  [`⤊`]: `↑`,
+  [`⇊`]: `↓`,
+  [`⤋`]: `↓`,
+  [`⇕`]: `-`,
+  [`⇼`]: `-`,
 };
 
 const COLORS = {
@@ -84,20 +99,66 @@ const buildPng = (pixels) => {
   ]);
 };
 
-const renderValueIcon = (value, colorCode) => {
-  const text = String(value || `-`).slice(0, 4).split(``).filter((char) => char in GLYPHS).join(``) || `-`;
-  const glyphWidth = 3 * SCALE;
-  const glyphHeight = 5 * SCALE;
-  const totalWidth = text.length * ADVANCE - (ADVANCE - glyphWidth);
-  const startX = Math.max(0, Math.floor((ICON_SIZE - totalWidth) / 2));
-  const startY = Math.floor((ICON_SIZE - glyphHeight) / 2);
-  const [r, g, b] = COLORS[colorCode] || COLORS.default;
+const parseTitle = (title) => {
+  const tokens = String(title || `--`).trim().split(/\s+/).filter(Boolean);
+  let value = tokens.shift() || `--`;
+  let trend = ``;
+  let age = ``;
+  let frozen = false;
 
-  const pixels = Buffer.alloc(ICON_SIZE * ICON_SIZE * 4);
+  for (const token of tokens) {
+    if (token === `❄`) {
+      frozen = true;
+    } else if (/^\d+m$/.test(token)) {
+      age = token;
+    } else if (!trend) {
+      trend = token;
+    }
+  }
 
-  for (let index = 0; index < text.length; index++) {
-    const glyph = GLYPHS[text[index]];
-    const charX = startX + index * ADVANCE;
+  const attached = value.match(/^([0-9.]+)([^0-9.]+)$/);
+  if (attached) {
+    value = attached[1];
+    trend = trend || attached[2];
+  }
+
+  return { value, trend, age, frozen };
+};
+
+const sanitize = (text) => {
+  return [...text]
+    .map((char) => TREND_ALIASES[char] || char)
+    .filter((char) => char in GLYPHS)
+    .join(``);
+};
+
+const textWidth = (text, scale, spacing = 0) => {
+  const chars = [...text];
+  return chars.reduce((width, char) => width + GLYPHS[char][0].length * scale, 0)
+    + Math.max(0, chars.length - 1) * spacing;
+};
+
+const fitScale = (text, scales) => {
+  for (const scale of scales) {
+    if (textWidth(text, scale) <= ICON_SIZE) {
+      return scale;
+    }
+  }
+  return scales[scales.length - 1];
+};
+
+const drawLine = (pixels, text, scale, startY, color, spacing = 0) => {
+  if (!text) {
+    return 0;
+  }
+
+  const glyphHeight = 5 * scale;
+  const totalWidth = textWidth(text, scale, spacing);
+  let charX = Math.max(0, Math.floor((ICON_SIZE - totalWidth) / 2));
+  const [r, g, b] = color;
+
+  for (const char of text) {
+    const glyph = GLYPHS[char];
 
     for (let row = 0; row < glyph.length; row++) {
       for (let col = 0; col < glyph[row].length; col++) {
@@ -105,10 +166,10 @@ const renderValueIcon = (value, colorCode) => {
           continue;
         }
 
-        for (let dy = 0; dy < SCALE; dy++) {
-          for (let dx = 0; dx < SCALE; dx++) {
-            const x = charX + col * SCALE + dx;
-            const y = startY + row * SCALE + dy;
+        for (let dy = 0; dy < scale; dy++) {
+          for (let dx = 0; dx < scale; dx++) {
+            const x = charX + col * scale + dx;
+            const y = startY + row * scale + dy;
             if (x >= ICON_SIZE || y >= ICON_SIZE) {
               continue;
             }
@@ -122,6 +183,41 @@ const renderValueIcon = (value, colorCode) => {
         }
       }
     }
+
+    charX += glyph[0].length * scale + spacing;
+  }
+
+  return glyphHeight;
+};
+
+const renderValueIcon = (title, colorCode) => {
+  const { value, trend, age, frozen } = parseTitle(title);
+  const valueText = sanitize(value) || `-`;
+  const valueScale = fitScale(valueText, [4, 3, 2]);
+
+  const SUB_SPACING = 2;
+  const snowflake = frozen ? `❄` : ``;
+  const fitsLine = (text, scale) => textWidth(text, scale, SUB_SPACING) <= ICON_SIZE;
+  let subText = sanitize(`${trend}${age}${snowflake}`);
+  if (!fitsLine(subText, 2)) {
+    subText = sanitize(`${trend}${age}`);
+  }
+  if (!fitsLine(subText, 2)) {
+    subText = sanitize(`${age}`);
+  }
+  const subScale = subText ? [3, 2, 1].find((scale) => fitsLine(subText, scale)) || 1 : 0;
+
+  const valueHeight = 5 * valueScale;
+  const subHeight = subText ? 5 * subScale : 0;
+  const totalHeight = valueHeight + (subText ? LINE_GAP + subHeight : 0);
+  const startY = Math.max(0, Math.floor((ICON_SIZE - totalHeight) / 2));
+
+  const color = COLORS[colorCode] || COLORS.default;
+  const pixels = Buffer.alloc(ICON_SIZE * ICON_SIZE * 4);
+
+  drawLine(pixels, valueText, valueScale, startY, color);
+  if (subText) {
+    drawLine(pixels, subText, subScale, startY + valueHeight + LINE_GAP, color, SUB_SPACING);
   }
 
   return nativeImage.createFromBuffer(buildPng(pixels));

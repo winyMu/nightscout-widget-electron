@@ -93,7 +93,7 @@ const applyTrayTitle = (title) => {
   const plain = lastMenuBarTitle.replace(ansiPattern, ``).trim();
   const colorCode = (lastMenuBarTitle.match(ansiCodePattern) || [])[1];
 
-  tray.setImage(renderValueIcon(plain.split(/\s+/)[0], colorCode));
+  tray.setImage(renderValueIcon(plain, colorCode));
   tray.setToolTip(`Owlet${plain ? `: ${plain}` : ``}`);
 };
 
